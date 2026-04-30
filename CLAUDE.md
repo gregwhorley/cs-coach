@@ -17,7 +17,8 @@ incident coach (the "what's next" play).
 
 ```bash
 python3 -m venv .venv
-.venv/bin/pip install -e .
+.venv/bin/pip install -e .          # runtime only
+.venv/bin/pip install -e ".[dev]"   # adds tooling (openpyxl, etc.)
 ```
 
 Requires Python ≥ 3.11.
@@ -44,6 +45,15 @@ Smoke-test the tool layer directly (bypasses MCP, hits the data layer):
 ```bash
 .venv/bin/python -c "from owner_activation_coach import tools; \
   print(tools.get_activation_status('1005').model_dump_json(indent=2))"
+```
+
+Regenerate the CS review workbook after editing any CSV in `data/`. The
+`.xlsx` is gitignored — always regenerate locally before sharing with
+reviewers; never commit it.
+
+```bash
+.venv/bin/python scripts/export_review_workbook.py
+# writes docs/demo_data_review.xlsx (gitignored)
 ```
 
 ## Architecture

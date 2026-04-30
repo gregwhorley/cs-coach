@@ -8,6 +8,11 @@ dependencies = [
     "pydantic>=2.0",
 ]
 
+[project.optional-dependencies]
+dev = [
+    "openpyxl>=3.1",
+]
+
 [project.scripts]
 owner-activation-coach = "owner_activation_coach.server:main"
 
