@@ -1,0 +1,41 @@
+owner_id,milestone,completed,completed_at,blocker_reason
+1001,account_created,true,2026-02-28,
+1001,property_onboarded,true,2026-03-02,
+1001,photos_uploaded,false,,Awaiting professional photo shoot scheduling
+1001,pricing_set,false,,Blocked by photos
+1001,calendar_synced,false,,
+1001,listing_live,false,,
+1001,first_inquiry,false,,
+1001,first_booking,false,,
+1002,account_created,true,2026-01-15,
+1002,property_onboarded,true,2026-01-20,
+1002,photos_uploaded,true,2026-01-25,
+1002,pricing_set,true,2026-01-28,
+1002,calendar_synced,true,2026-01-30,
+1002,listing_live,true,2026-02-01,
+1002,first_inquiry,false,,No inquiries received in 89 days live
+1002,first_booking,false,,
+1003,account_created,true,2026-04-20,
+1003,property_onboarded,true,2026-04-22,
+1003,photos_uploaded,true,2026-04-25,
+1003,pricing_set,false,,Owner reviewing market comps before setting nightly rate
+1003,calendar_synced,false,,
+1003,listing_live,false,,
+1003,first_inquiry,false,,
+1003,first_booking,false,,
+1004,account_created,true,2026-02-10,
+1004,property_onboarded,true,2026-02-15,
+1004,photos_uploaded,true,2026-02-22,
+1004,pricing_set,true,2026-02-28,
+1004,calendar_synced,true,2026-03-01,
+1004,listing_live,true,2026-03-05,
+1004,first_inquiry,true,2026-03-18,
+1004,first_booking,true,2026-04-15,
+1005,account_created,true,2026-03-10,
+1005,property_onboarded,true,2026-03-12,
+1005,photos_uploaded,true,2026-03-18,
+1005,pricing_set,true,2026-03-22,
+1005,calendar_synced,false,,iCal feed URL invalid — owner pasted AirBnB share link instead of export URL
+1005,listing_live,true,2026-03-25,
+1005,first_inquiry,true,2026-04-02,
+1005,first_booking,false,,Inquiries declined automatically due to no available dates on synced calendar

@@ -1,0 +1,8 @@
+inquiry_id,owner_id,property_id,inquired_at,status
+INQ-2001,1004,P1004,2026-03-18,converted
+INQ-2002,1004,P1004,2026-03-25,declined
+INQ-2003,1004,P1004,2026-04-02,declined
+INQ-2004,1004,P1004,2026-04-10,declined
+INQ-2005,1005,P1005,2026-04-02,declined
+INQ-2006,1005,P1005,2026-04-12,declined
+INQ-2007,1005,P1005,2026-04-22,declined

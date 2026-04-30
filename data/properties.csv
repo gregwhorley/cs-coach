@@ -1,0 +1,6 @@
+property_id,owner_id,property_type,bedrooms,bathrooms,listing_status,photos_count,description_complete,pricing_set,calendar_synced
+P1001,1001,cabin,3,2,draft,0,true,false,false
+P1002,1002,condo,2,2,live,18,true,true,true
+P1003,1003,house,4,3,draft,12,true,false,false
+P1004,1004,house,5,4,live,24,true,true,true
+P1005,1005,cabin,3,3,live,22,true,true,false
