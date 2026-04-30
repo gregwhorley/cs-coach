@@ -56,6 +56,15 @@ reviewers; never commit it.
 # writes docs/demo_data_review.xlsx (gitignored)
 ```
 
+Regenerate the Google-Docs-importable HTML version of the system prompt
+after editing `docs/system_prompt.md`. The `.html` is gitignored.
+
+```bash
+.venv/bin/python scripts/export_system_prompt.py
+# writes docs/system_prompt.html (gitignored)
+# upload to Drive → right-click → Open with → Google Docs
+```
+
 ## Architecture
 
 ```
