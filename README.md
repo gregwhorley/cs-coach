@@ -35,3 +35,17 @@ can comment per-cell) or attach directly in email/Slack.
 The companion `docs/demo_data_review.md` is the markdown version of the same
 content and is committed — link to it in GitLab when you want a read-only
 reviewable view.
+
+## Sharing the system prompt with reviewers (CS)
+
+`docs/system_prompt.md` is the source of truth. To get it into Google Docs
+for inline comments, export it to HTML and import that:
+
+```bash
+.venv/bin/python scripts/export_system_prompt.py
+# → writes docs/system_prompt.html (gitignored)
+```
+
+Then in Google Drive: **drag the .html file in → right-click → Open with →
+Google Docs**. Drive converts it to a Doc with headings, lists, and the
+prompt's code block preserved. CS can comment per-paragraph from there.

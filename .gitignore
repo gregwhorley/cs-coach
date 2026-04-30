@@ -29,5 +29,6 @@ uv.lock
 build/
 dist/
 
-# Generated review artifacts (regenerate via scripts/export_review_workbook.py)
+# Generated review artifacts (regenerate via scripts/)
 docs/*.xlsx
+docs/*.html
