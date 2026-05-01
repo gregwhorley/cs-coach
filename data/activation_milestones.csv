@@ -1,41 +1,41 @@
 owner_id,milestone,completed,completed_at,blocker_reason
-1001,account_created,true,2026-02-28,
-1001,property_onboarded,true,2026-03-02,
-1001,photos_uploaded,false,,Awaiting professional photo shoot scheduling
-1001,pricing_set,false,,Blocked by photos
+1001,onboarding_fee_paid,true,2026-04-22,
+1001,questionnaire_submitted,true,2026-04-22,
+1001,sca_approval,true,2026-04-22,
+1001,permits_obtained,true,2026-04-22,No permits required in this market
+1001,photos_uploaded,false,,Photography case is New; shoot has not been scheduled. Onboarding case is On Hold pending owner re-engagement.
+1001,pricing_set,false,,No Rate Assessment case yet
 1001,calendar_synced,false,,
 1001,listing_live,false,,
-1001,first_inquiry,false,,
-1001,first_booking,false,,
-1002,account_created,true,2026-01-15,
-1002,property_onboarded,true,2026-01-20,
-1002,photos_uploaded,true,2026-01-25,
-1002,pricing_set,true,2026-01-28,
-1002,calendar_synced,true,2026-01-30,
-1002,listing_live,true,2026-02-01,
-1002,first_inquiry,false,,No inquiries received in 89 days live
-1002,first_booking,false,,
-1003,account_created,true,2026-04-20,
-1003,property_onboarded,true,2026-04-22,
-1003,photos_uploaded,true,2026-04-25,
-1003,pricing_set,false,,Owner reviewing market comps before setting nightly rate
+1002,onboarding_fee_paid,true,2026-04-24,
+1002,questionnaire_submitted,true,2026-04-24,
+1002,sca_approval,true,2026-04-24,
+1002,permits_obtained,true,2026-04-24,No permits required in this market
+1002,photos_uploaded,false,,Photo shoot scheduled but not yet completed. Onboarding case is waiting on owner to confirm shoot logistics.
+1002,pricing_set,false,,No Rate Assessment case yet
+1002,calendar_synced,false,,
+1002,listing_live,false,,
+1003,onboarding_fee_paid,true,2026-03-15,
+1003,questionnaire_submitted,false,,Onboarding case has been open 46+ days; owner has not completed property questionnaire in Owner App despite multiple automated nudges
+1003,sca_approval,false,,Cannot proceed to SCA review until questionnaire is submitted
+1003,permits_obtained,false,,Permit application not started
+1003,photos_uploaded,false,,Photography case auto-created at signup but no shoot scheduled (gated on questionnaire)
+1003,pricing_set,false,,
 1003,calendar_synced,false,,
 1003,listing_live,false,,
-1003,first_inquiry,false,,
-1003,first_booking,false,,
-1004,account_created,true,2026-02-10,
-1004,property_onboarded,true,2026-02-15,
-1004,photos_uploaded,true,2026-02-22,
-1004,pricing_set,true,2026-02-28,
-1004,calendar_synced,true,2026-03-01,
-1004,listing_live,true,2026-03-05,
-1004,first_inquiry,true,2026-03-18,
-1004,first_booking,true,2026-04-15,
-1005,account_created,true,2026-03-10,
-1005,property_onboarded,true,2026-03-12,
-1005,photos_uploaded,true,2026-03-18,
-1005,pricing_set,true,2026-03-22,
-1005,calendar_synced,false,,iCal feed URL invalid — owner pasted AirBnB share link instead of export URL
-1005,listing_live,true,2026-03-25,
-1005,first_inquiry,true,2026-04-02,
-1005,first_booking,false,,Inquiries declined automatically due to no available dates on synced calendar
+1004,onboarding_fee_paid,true,2026-02-15,
+1004,questionnaire_submitted,true,2026-02-22,
+1004,sca_approval,true,2026-03-01,
+1004,permits_obtained,true,2026-03-10,
+1004,photos_uploaded,true,2026-03-25,
+1004,pricing_set,false,,Rate Assessment case is New; rate analyst has not picked it up yet
+1004,calendar_synced,true,2026-03-28,
+1004,listing_live,false,,Awaiting pricing finalization before going live on distribution
+1005,onboarding_fee_paid,true,2026-01-20,
+1005,questionnaire_submitted,true,2026-01-25,
+1005,sca_approval,true,2026-02-05,
+1005,permits_obtained,true,2026-02-15,
+1005,photos_uploaded,true,2026-02-28,
+1005,pricing_set,true,2026-03-12,
+1005,calendar_synced,true,2026-03-15,
+1005,listing_live,true,2026-03-20,

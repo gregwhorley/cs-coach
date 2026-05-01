@@ -9,7 +9,7 @@ class OwnerProfile(BaseModel):
     owner_id: str
     name: str
     email: str
-    tier: str = Field(description="core or pro")
+    tier: str = Field(description="Always 'core' — only Core tier is in scope")
     market_id: str
     signup_date: date
     success_manager: str
@@ -22,11 +22,10 @@ class Property(BaseModel):
     property_type: str
     bedrooms: int
     bathrooms: int
-    listing_status: str = Field(description="draft, live, or paused")
+    listing_stage: str = Field(
+        description="Salesforce listing stage, e.g. 'Onboarding', 'QA Completed', 'Full Distribution'"
+    )
     photos_count: int
-    description_complete: bool
-    pricing_set: bool
-    calendar_synced: bool
 
 
 class Milestone(BaseModel):
@@ -42,26 +41,6 @@ class ActivationStatus(BaseModel):
     milestones: list[Milestone]
     current_blocker: str | None = Field(
         default=None,
-        description="Name of the first incomplete milestone with a blocker_reason set",
+        description="Name of the first incomplete milestone",
     )
     current_blocker_reason: str | None = None
-
-
-class Booking(BaseModel):
-    booking_id: str
-    booked_at: date
-    checkin_date: date
-    checkout_date: date
-    status: str
-
-
-class BookingHistory(BaseModel):
-    owner_id: str
-    total_bookings: int
-    first_booking_date: date | None
-    recent_inquiries: int
-    inquiry_to_booking_conversion: float | None = Field(
-        default=None,
-        description="Ratio of converted inquiries to total inquiries; null when there are no inquiries",
-    )
-    bookings: list[Booking]

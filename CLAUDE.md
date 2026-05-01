@@ -7,7 +7,11 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 Hackathon Spring 2026 — Team 10. An MCP server that exposes Evolve owner
 activation data to an AI coach (Claude / Gemini / ChatGPT) so Commercial
 Strategy teammates can diagnose why a new owner is stuck and produce a
-personalized plan to first booking.
+personalized plan to get them activated.
+
+**Scope:** Core tier, single-property owners only. Activation funnel
+ends at "listing live on distribution." Anything post-activation
+(inquiries, bookings, hosting) is explicitly out of scope.
 
 The MCP server is the architecture; the Owner Activation Coach is the demo
 use case. The same pattern can later be pointed at Sumo Logic for a DevOps
@@ -18,7 +22,7 @@ incident coach (the "what's next" play).
 ```bash
 python3 -m venv .venv
 .venv/bin/pip install -e .          # runtime only
-.venv/bin/pip install -e ".[dev]"   # adds tooling (openpyxl, etc.)
+.venv/bin/pip install -e ".[dev]"   # adds tooling (openpyxl, markdown)
 ```
 
 Requires Python ≥ 3.11.
@@ -44,7 +48,7 @@ Smoke-test the tool layer directly (bypasses MCP, hits the data layer):
 
 ```bash
 .venv/bin/python -c "from owner_activation_coach import tools; \
-  print(tools.get_activation_status('1005').model_dump_json(indent=2))"
+  print(tools.get_activation_status('1003').model_dump_json(indent=2))"
 ```
 
 Regenerate the CS review workbook after editing any CSV in `data/`. The
@@ -69,14 +73,28 @@ after editing `docs/system_prompt.md`. The `.html` is gitignored.
 
 ```
 src/owner_activation_coach/
-├── server.py     FastMCP entry; registers tools, runs stdio transport
+├── server.py     FastMCP entry; registers 3 tools, runs stdio transport
 ├── tools.py      Pure functions for each tool; raises OwnerNotFoundError
 ├── models.py     Pydantic return types — these become the structured outputs
 └── data.py       CSV loaders for the mock dataset
-data/             Mock owner data, one CSV per entity (owners, properties,
-                  activation_milestones, inquiries, bookings)
-docs/             system_prompt.md — the coach prompt for CS review
-tools.json        Canonical tool spec; src/server.py is the implementation
+data/
+├── owners.csv                                Profile fields (tier always 'core')
+├── properties.csv                            One property per owner
+├── activation_milestones.csv                 One row per (owner, milestone)
+└── cstrat_segment_export.csv                 CS-provided reference: real
+                                              production-shape data pull
+                                              (Salesforce-derived). NOT
+                                              loaded by the MCP server —
+                                              kept as a reference for what
+                                              real activation data looks
+                                              like.
+docs/
+├── system_prompt.md           Coach prompt (canonical)
+├── demo_data_review.md        Scenario brief for CS review
+├── images/milestones.png      Activation milestone diagram from CS
+├── system_prompt.html         (gitignored, regenerated)
+└── demo_data_review.xlsx      (gitignored, regenerated)
+tools.json                     Canonical tool spec; src/server.py is the implementation
 ```
 
 **Key design choices**
@@ -86,24 +104,29 @@ tools.json        Canonical tool spec; src/server.py is the implementation
   with `@mcp.tool()` and a docstring that doubles as the LLM-facing tool
   description.
 - **Tool descriptions are prompts.** The docstring on each `@mcp.tool` tells
-  the LLM *when* to use the tool, not just what it does. Edit them with that
-  framing.
-- **Mock data is canonical for the hackathon.** Five owners, each with a
-  distinct activation blocker scenario (photos missing, market saturation,
-  on-track, already activated, calendar-sync trap). Demo flips between
-  owners to prove the coach isn't canned.
+  the LLM *when* to use the tool, not just what it does. Edit them with
+  that framing.
+- **Mock data is canonical for the hackathon.** Five Core single-property
+  owners covering the three CS-defined demo segments plus an activated
+  control. Demo flips between owners to prove the coach isn't canned.
 - **`tools.json` is the spec, the Python is the implementation.** Keep them
   in sync if you change tool signatures.
+- **Canonical activation milestones (in order):** onboarding_fee_paid,
+  questionnaire_submitted, sca_approval, permits_obtained, photos_uploaded,
+  pricing_set, calendar_synced, listing_live. Defined in
+  `docs/system_prompt.md`; mirrored in `tools.json` and the
+  `get_activation_status` docstring.
 
 ## Mock owner scenarios (for demo prep)
 
-| Owner | Tier | Scenario |
-|-------|------|----------|
-| 1001  | pro  | Stuck at photos — awaiting professional shoot |
-| 1002  | core | Listing live 89 days, zero inquiries (market issue) |
-| 1003  | pro  | Recently signed up, on track, pricing in progress |
-| 1004  | core | Already activated, first booking confirmed |
-| 1005  | pro  | Calendar-sync trap — listing live but iCal URL is wrong, inquiries auto-decline |
+| Owner | Market | Segment | Blocker |
+|-------|--------|---------|---------|
+| 1001  | NC-Asheville | Core — stuck at photos | photos_uploaded (shoot not scheduled, OB case On Hold) |
+| 1002  | CO-Vail | Core — stuck at photos | photos_uploaded (shoot scheduled, awaiting completion) |
+| 1003  | TX-Austin | Core — OB case open 30+ days | questionnaire_submitted (46 days stalled) |
+| 1004  | FL-Key West | Core — nearly done except rate assessment | pricing_set (Rate Assessment case New) |
+| 1005  | CA-La Jolla | Activated (control) | none — listing live |
 
-Owner 1005 is the strongest demo: the coach has to read across milestones,
-property flags, and inquiry data to spot the subtle blocker.
+The strongest demo flips are 1003 (root-cause analysis: stalled
+questionnaire blocks everything downstream) and 1005 (the coach must
+recognize "no action needed" instead of fabricating a blocker).

@@ -1,2 +1,0 @@
-booking_id,owner_id,property_id,booked_at,checkin_date,checkout_date,status
-BK-3001,1004,P1004,2026-04-15,2026-05-20,2026-05-25,confirmed

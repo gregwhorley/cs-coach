@@ -1,7 +1,7 @@
 [
   {
     "name": "get_owner_profile",
-    "description": "Fetch an Evolve owner's core profile: name, tier, market, signup date, primary contact channel, and assigned success manager. Use this first for any owner question to ground all subsequent reasoning.",
+    "description": "Fetch a Core-tier Evolve owner's profile: name, market, signup date, primary contact, and assigned success manager. Use this first for any owner question to ground all subsequent reasoning. Tier is always 'core' — flag any other value as out of scope.",
     "inputSchema": {
       "type": "object",
       "properties": {
@@ -15,7 +15,7 @@
   },
   {
     "name": "get_owner_properties",
-    "description": "List all properties associated with an owner, including listing status (draft/live/paused), completeness flags (photos, description, pricing, calendar), property type, and bedrooms/bathrooms. Use this to identify listing-side blockers.",
+    "description": "List the property associated with a Core single-property owner. Returns property_type, bedrooms/bathrooms, listing_stage (e.g. 'Onboarding', 'QA Completed', 'Full Distribution'), and photos_count. If more than one property is returned, flag the account as out of scope.",
     "inputSchema": {
       "type": "object",
       "properties": {
@@ -26,58 +26,13 @@
   },
   {
     "name": "get_activation_status",
-    "description": "Return the owner's progress through the activation milestone checklist. Each milestone has: name, completed (bool), completed_at (nullable), and blocker_reason (nullable string). Use this to pinpoint where the owner stalled.",
+    "description": "Return the owner's progress through the Core activation milestone checklist (in order: onboarding_fee_paid, questionnaire_submitted, sca_approval, permits_obtained, photos_uploaded, pricing_set, calendar_synced, listing_live). Each milestone has: name, completed (bool), completed_at (nullable), and blocker_reason (nullable). Use this to pinpoint where the owner stalled and what's blocking the next step.",
     "inputSchema": {
       "type": "object",
       "properties": {
         "owner_id": { "type": "string" }
       },
       "required": ["owner_id"]
-    }
-  },
-  {
-    "name": "get_owner_bookings",
-    "description": "Return booking history for an owner: total bookings, first booking date (null if none), recent inquiries, and booking-to-inquiry conversion. Use this to confirm whether 'no first booking' is the actual problem or if it's already resolved.",
-    "inputSchema": {
-      "type": "object",
-      "properties": {
-        "owner_id": { "type": "string" },
-        "since": {
-          "type": "string",
-          "format": "date",
-          "description": "Optional ISO date; defaults to owner signup date"
-        }
-      },
-      "required": ["owner_id"]
-    }
-  },
-  {
-    "name": "get_market_benchmarks",
-    "description": "Return benchmark stats for a market: median days from listing-live to first booking, current demand index, seasonal context for the next 60 days. Use to calibrate whether an owner is actually behind or just on a normal curve for their market.",
-    "inputSchema": {
-      "type": "object",
-      "properties": {
-        "market_id": { "type": "string" },
-        "property_type": {
-          "type": "string",
-          "enum": ["cabin", "condo", "house", "other"]
-        }
-      },
-      "required": ["market_id"]
-    }
-  },
-  {
-    "name": "get_tier_playbook",
-    "description": "Return the canonical activation playbook for a given Evolve tier: expected milestones, services included, typical timelines, and tier-specific levers a success manager can pull. Use to ensure recommendations match the owner's tier entitlements.",
-    "inputSchema": {
-      "type": "object",
-      "properties": {
-        "tier": {
-          "type": "string",
-          "enum": ["core", "pro"]
-        }
-      },
-      "required": ["tier"]
     }
   }
 ]
