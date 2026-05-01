@@ -21,8 +21,10 @@ incident coach (the "what's next" play).
 
 ```bash
 python3 -m venv .venv
-.venv/bin/pip install -e .          # runtime only
-.venv/bin/pip install -e ".[dev]"   # adds tooling (openpyxl, markdown)
+.venv/bin/pip install -e .                  # MCP runtime only
+.venv/bin/pip install -e ".[dev]"           # adds tooling (openpyxl, markdown)
+.venv/bin/pip install -e ".[app]"           # adds Streamlit POC (streamlit, anthropic)
+.venv/bin/pip install -e ".[dev,app]"       # all of the above
 ```
 
 Requires Python ≥ 3.11.
@@ -69,6 +71,25 @@ after editing `docs/system_prompt.md`. The `.html` is gitignored.
 # upload to Drive → right-click → Open with → Google Docs
 ```
 
+Run the Streamlit POC (the CS-facing UI):
+
+```bash
+# 1. Set your Anthropic API key (one of these)
+export ANTHROPIC_API_KEY=sk-ant-...
+# OR copy .streamlit/secrets.toml.example to .streamlit/secrets.toml and fill it in
+
+# 2. Boot Streamlit
+.venv/bin/streamlit run app/streamlit_app.py
+# opens http://localhost:8501
+```
+
+Smoke-test the coach loop without launching the UI:
+
+```bash
+ANTHROPIC_API_KEY=sk-ant-... .venv/bin/python -m app.coach
+# Runs the loop for owner 1003 and prints each event
+```
+
 ## Architecture
 
 ```
@@ -77,6 +98,9 @@ src/owner_activation_coach/
 ├── tools.py      Pure functions for each tool; raises OwnerNotFoundError
 ├── models.py     Pydantic return types — these become the structured outputs
 └── data.py       CSV loaders for the mock dataset
+app/
+├── coach.py           Anthropic-SDK manual tool-use loop (used by Streamlit)
+└── streamlit_app.py   Streamlit UI — owner picker, live tool trace, coach output
 data/
 ├── owners.csv                                Profile fields (tier always 'core')
 ├── properties.csv                            One property per owner
@@ -94,8 +118,20 @@ docs/
 ├── images/milestones.png      Activation milestone diagram from CS
 ├── system_prompt.html         (gitignored, regenerated)
 └── demo_data_review.xlsx      (gitignored, regenerated)
-tools.json                     Canonical tool spec; src/server.py is the implementation
+.streamlit/
+├── secrets.toml.example       Template — copy to secrets.toml (gitignored)
+tools.json                     Canonical MCP tool spec (note: app/coach.py
+                               re-declares tools in Anthropic format because
+                               input_schema vs inputSchema differs)
 ```
+
+**MCP server vs Streamlit POC.** The MCP server (`src/owner_activation_coach/`)
+is the architecture story for hackathon judges — it shows the agentic
+tool-use pattern in its purest form. The Streamlit POC (`app/`) is what CS
+actually uses; it bypasses MCP and calls the Anthropic API directly with the
+same tool schemas, so CS doesn't need Claude Desktop or MCP config files.
+Both layers share `src/owner_activation_coach/tools.py` as the single source
+of truth for tool logic.
 
 **Key design choices**
 
