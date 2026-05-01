@@ -32,3 +32,6 @@ dist/
 # Generated review artifacts (regenerate via scripts/)
 docs/*.xlsx
 docs/*.html
+
+# Streamlit secrets — never commit. Use .streamlit/secrets.toml.example as a template.
+.streamlit/secrets.toml

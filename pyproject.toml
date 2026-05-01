@@ -13,6 +13,10 @@ dev = [
     "openpyxl>=3.1",
     "markdown>=3.5",
 ]
+app = [
+    "streamlit>=1.36",
+    "anthropic>=0.40",
+]
 
 [project.scripts]
 owner-activation-coach = "owner_activation_coach.server:main"

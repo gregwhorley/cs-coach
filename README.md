@@ -56,3 +56,53 @@ for inline comments, export it to HTML and import that:
 Then in Google Drive: **drag the .html file in → right-click → Open with →
 Google Docs**. Drive converts it to a Doc with headings, lists, and the
 prompt's code block preserved. CS can comment per-paragraph from there.
+
+## Streamlit POC — the CS-facing UI
+
+The MCP server is the architecture story for hackathon judges. The Streamlit
+POC is what Commercial Strategy actually uses — single URL, browser only,
+no Claude Desktop install required.
+
+### Run locally
+
+```bash
+python3 -m venv .venv
+.venv/bin/pip install -e ".[app]"
+
+# Provide an Anthropic API key — pick one
+export ANTHROPIC_API_KEY=sk-ant-...
+# OR
+cp .streamlit/secrets.toml.example .streamlit/secrets.toml
+# then edit and fill in your key (this file is gitignored)
+
+.venv/bin/streamlit run app/streamlit_app.py
+# Opens http://localhost:8501
+```
+
+### Deploy to Streamlit Cloud (free public hosting)
+
+1. Push the repo to GitHub or GitLab (Streamlit Cloud supports both via
+   "Deploy from GitHub" / generic Git).
+2. Sign in at <https://share.streamlit.io> → **New app**.
+3. Point it at `app/streamlit_app.py` as the main file.
+4. **Settings → Secrets** — paste your Anthropic API key:
+
+   ```toml
+   ANTHROPIC_API_KEY = "sk-ant-..."
+   ```
+
+5. Click **Deploy**. Streamlit installs `pyproject.toml` `[app]` deps
+   automatically and gives you a public `*.streamlit.app` URL.
+
+Cost note: Sonnet 4.6 is ~$3/$15 per 1M tokens. Each coach run uses ~2-4K
+tokens total (system + tools + 1-2 tool calls + output), so a hackathon
+demo session of ~20 runs costs well under $1. For a CS pilot, monitor usage
+in the Anthropic Console.
+
+### Architecture note
+
+The Streamlit app calls the Anthropic API directly with the same tool
+schemas the MCP server exposes. It bypasses MCP at runtime so CS doesn't
+need Claude Desktop or MCP config — but both layers import from the same
+`src/owner_activation_coach/tools.py`, so tool logic stays a single source
+of truth.
