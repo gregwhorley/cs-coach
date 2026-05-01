@@ -123,6 +123,12 @@ docs/
 tools.json                     Canonical MCP tool spec (note: app/coach.py
                                re-declares tools in Anthropic format because
                                input_schema vs inputSchema differs)
+requirements.txt               Streamlit Cloud deploy deps. Mirrors the
+                               [app] extras from pyproject.toml. Required
+                               because Streamlit Cloud's Poetry path
+                               doesn't install pyproject optional extras.
+                               For local dev, keep using `pip install -e
+                               ".[dev,app]"`.
 ```
 
 **MCP server vs Streamlit POC.** The MCP server (`src/owner_activation_coach/`)

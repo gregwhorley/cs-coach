@@ -91,8 +91,16 @@ cp .streamlit/secrets.toml.example .streamlit/secrets.toml
    ANTHROPIC_API_KEY = "sk-ant-..."
    ```
 
-5. Click **Deploy**. Streamlit installs `pyproject.toml` `[app]` deps
-   automatically and gives you a public `*.streamlit.app` URL.
+5. Click **Deploy**. Streamlit Cloud reads `requirements.txt` at the repo
+   root and installs the deployed deps from there (`streamlit`, `anthropic`,
+   `mcp`, `pydantic`). The full app URL is `https://<your-app>.streamlit.app`.
+
+> **Why `requirements.txt` exists:** Streamlit Cloud's Poetry path doesn't
+> install `pyproject.toml` optional extras (`[app]`), so a separate
+> `requirements.txt` is the only reliable way to ship `streamlit` +
+> `anthropic` to the deployment. For local dev, keep using
+> `pip install -e ".[dev,app]"` against `pyproject.toml` — that's the
+> source of truth for development.
 
 Cost note: Sonnet 4.6 is ~$3/$15 per 1M tokens. Each coach run uses ~2-4K
 tokens total (system + tools + 1-2 tool calls + output), so a hackathon
