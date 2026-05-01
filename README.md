@@ -1,14 +1,21 @@
 # Hackathon Team 10 Project (Owner Activation Coach)
 
 ## Goal
-Provide an MCP framework and tools to help Commercial Strategy teammates and Owner Success Managers diagnose why a new Evolve owner is
-stuck and produce a personalized plan to get them to their first booking.
+
+Provide an MCP framework and tools to help Commercial Strategy teammates
+and Owner Success Managers diagnose why a new Evolve owner is stuck and
+produce a personalized plan to get them activated.
+
+**Scope:** Core tier, single-property owners only. The coach focuses on
+the pre-activation funnel (signup → listing live on distribution).
+Anything post-activation (inquiries, bookings, hosting) is out of scope.
 
 ## Design Notes
+
 - Tool descriptions are prompts. The LLM reads them to decide when to call. Each one tells it when to use the tool, not just what it does.
 - Required fields are minimal — only owner_id for most. Keeps the LLM from getting stuck on parameter shaping.
 - Return shapes aren't in the schema (MCP doesn't formalize output schemas yet) — document them in the server code's docstrings so judges can see them in the demo trace.
-- Demo data: for the hackathon, back these with a CSV or a hand-picked set of 5–10 real (anonymized) owners. No need for a live warehouse connection.
+- Demo data: hand-picked five Core single-property owner scenarios in `data/*.csv`, covering the three CS-defined demo segments plus an activated control. The CS-provided reference dataset lives in `data/cstrat_segment_export.csv` (not loaded by the server) and shows what real Salesforce-derived data looks like.
 
 ## Sharing demo data with reviewers (CS, judges)
 

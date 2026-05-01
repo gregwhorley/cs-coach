@@ -1,0 +1,491 @@
+ACCOUNT_ID,ACCOUNT_NAME,TIER_AT_SIGNUP,SIGNUP_DATE,DAYS_SINCE_SIGNUP,LISTINGID,MARKET,LISTING_STAGE,ACCOUNT_CUSTOMER_PROFILE,PARTNER_INTRO_RECOMMENDATION,ONBOARDING_FEE_STATUS,STRIPE_STATUS,MANAGEMENT_AGREEMENT_STATUS,SCA_OPPORTUNITY_STAGE,PHOTO_CASE_STATUS,PHOTO_EDIT_COMPLETE,RATE_ASSESSMENT_STATUS,ONBOARDING_CASE_STATUS,OB_CASE_CREATED,PHOTO_CASE_CREATED,RATE_CASE_CREATED,SIGNED_MANAGEMENT_AGREEMENT,DEMO_COACH_SEGMENT,,Query
+0014P00004480zYQAQ,robertsjames,Core,2026-04-22,8,a0GPl00000LOsSzMAL,,Onboarding,First-time Renter,Recommend introducing owner to a partner,Paid,Not Completed,Signed,Closed Won,New,0,No Case,On Hold,2026-04-22 13:44:26,2026-04-22 13:44:29,,TRUE,Core — stuck at photos,,"/*
+    Owner Activation Coach — sample data pull (v2).
+    Goal: 6–9 owners (2–3 per tier) at different activation stages.
+
+    Raw account profile: expects customer_profile__c on raw_prd.salesforce.account (rename in owner_base if your API name differs).
+*/
+
+with
+
+les_signups as
+
+    (select
+        les.listingid
+        , les.signup_datetime::date as signup_date
+        , lst.account__c as accountid
+    from sisense_legacy_prod.periscope_views.sisense_listing_event_sequence_signup_cycle_view as les
+
+    join raw_prd.salesforce.listing__c as lst
+        on les.listingid = lst.id
+
+    where 1=1
+        and les.signup_datetime is not null
+        and les.signup_datetime::date >= '2026-01-01'
+    )
+
+, mgmt_tier_opp as
+
+    (select
+        opp.id as opp_id
+        , opp.accountid
+        , opp.management_tier__c as tier
+        , max(case when opph.stagename = 'Closed Won' then opph.createddate::date end) as opp_cw_date
+    from raw_prd.salesforce.opportunity as opp
+
+    left join raw_prd.salesforce.opportunityhistory as opph
+        on opp.id = opph.opportunityid
+
+    where 1=1
+        -- and opp.recordtypeid = '01260000000LzByAAK'
+        and opp.isdeleted = false
+        and opp.stagename = 'Closed Won'
+        and opp.management_tier__c in ('Plus', 'Pro')
+        and coalesce(opp.name, '') not ilike '%downgrade%'
+        and coalesce(opp.name, '') not ilike '%full%'
+        and coalesce(opp.name, '') not ilike '%trial%'
+        and coalesce(opp.management_tier__c, '') not ilike '%downgrade%'
+        and coalesce(opp.management_tier__c, '') not ilike '%full%'
+        and coalesce(opp.management_tier__c, '') not ilike '%trial%'
+
+    group by
+        opp.id
+        , opp.accountid
+        , opp.management_tier__c
+        
+    ) --select * from mgmt_tier_opp where tier = 'Pro'
+
+
+, signup_tier_rank as
+
+    (select
+        sups.listingid
+        , sups.accountid
+        , sups.signup_date
+        , max(case
+            when opp.tier = 'Pro'
+                and opp.opp_cw_date between sups.signup_date and dateadd(day, 7, sups.signup_date)
+            then 3
+            when opp.tier = 'Plus'
+                and opp.opp_cw_date between sups.signup_date and dateadd(day, 7, sups.signup_date)
+            then 2
+            else 1
+            end) as tier_rank
+    from les_signups as sups
+
+    left join mgmt_tier_opp as opp
+        on opp.accountid = sups.accountid
+
+    group by
+        sups.listingid
+        , sups.accountid
+        , sups.signup_date
+    )
+
+, signup_tier as
+
+    (select
+        str.listingid
+        , str.accountid
+        , str.signup_date
+        , case
+            when str.tier_rank = 3 then 'Pro'
+            when str.tier_rank = 2 then 'Plus'
+            else 'Core'
+            end as tier_at_signup
+    from signup_tier_rank as str
+    ) --select * from signup_tier where tier_at_signup = 'Pro';
+
+-- Account + listing base — not yet activated
+, owner_base as
+
+    (select
+        act.accountid as account_id
+        , act.account_name as account_name
+        , st.tier_at_signup
+        , st.signup_date
+        , datediff(day, st.signup_date, current_date) as days_since_signup
+        , lst.listingid
+        , lst.listing_tax_location as market
+        , lst.listing_stage
+        , acc.accept_terms_conditions__c as signed_management_agreement
+        , acc.customer_profile__c as account_customer_profile
+        , case
+            when pm.bt_stripe__card_id__c is not null then 'Completed'
+            else 'Not Completed'
+            end as stripe_status
+            
+    from sisense_legacy_prod.periscope_views.sisense_accounts_view as act
+
+    join sisense_legacy_prod.periscope_views.sisense_listings_view as lst
+        on lst.listing_account = act.accountid
+
+    join signup_tier as st
+        on st.accountid = act.accountid
+        and st.listingid = lst.listingid
+
+    left join raw_prd.salesforce.account as acc
+        on acc.id = act.accountid
+
+    left join raw_prd.salesforce.bt_stripe__payment_method__c as pm
+        on pm.bt_stripe__account__c = act.accountid
+        and pm.recordtypeid = '012f20000001HW3AAM'
+        and pm.createddate::date >= '2025-11-19'
+
+    where 1=1
+        and lst.listing_stage not in ('Evolve Listing Activated', 'Full Distribution')
+        and lst.listing_stage not in ('Property Sold', 'Cancelled')
+    )
+
+, ob_fee as
+
+    (select
+        acc.id as account_id
+        , case
+            when sum(chg.amount_captured) > 0 and sum(chg.amount_refunded) = 0 then 'Paid'
+            when sum(chg.amount_captured) > 0 and sum(chg.amount_refunded) > 0 then 'Refunded'
+            else 'Unpaid'
+            end as ob_fee_status
+        , max(chg.amount_captured / 100.0) as ob_fee_amount
+    from raw_prd.stripe_airbyte.payment_intents as pi
+
+    left join raw_prd.stripe_airbyte.charges as chg
+        on chg.payment_intent = pi.id
+        and chg.description = 'Evolve Onboarding Fee'
+
+    left join raw_prd.salesforce.account as acc
+        on acc.stripe_customer_id__c = pi.customer
+
+    where 1=1
+        and pi.description = 'Evolve Onboarding Fee'
+        and coalesce(acc.onboarding_fee_status__c, 'None') not in ('Legacy', 'Waived')
+
+    group by acc.id
+    )
+
+, onboarding_cases as
+
+    (select
+        cas.account_id
+        , cas.case_status as ob_case_status
+        , cas.case_createddate as ob_case_created
+    from sisense_legacy_prod.periscope_views.sisense_cases_view as cas
+
+    where 1=1
+        and cas.case_recordtype = 'Onboarding'
+        and (cas.case_type is null or cas.case_type = 'Initial')
+
+    qualify row_number() over (
+        partition by cas.account_id
+        order by cas.case_createddate desc
+        ) = 1
+    )
+
+, photo_cases as
+
+    (select
+        cas.account_id
+        , cas.case_status as photo_case_status
+        , cas.case_createddate as photo_case_created
+    from sisense_legacy_prod.periscope_views.sisense_cases_view as cas
+
+    where 1=1
+        and cas.case_recordtype = 'Photography'
+        and cas.case_type = 'Onboarding'
+
+    qualify row_number() over (
+        partition by cas.account_id
+        order by cas.case_createddate desc
+        ) = 1
+    )
+
+, photo_edit_cases as
+
+    (select
+        cas.account_id
+        , 1 as has_photo_edit
+    from sisense_legacy_prod.periscope_views.sisense_cases_view as cas
+
+    where 1=1
+        and cas.case_recordtype = 'Photo Edit'
+
+    qualify row_number() over (
+        partition by cas.account_id
+        order by cas.case_createddate desc
+        ) = 1
+    )
+
+, rate_cases as
+
+    (select
+        cas.account_id
+        , cas.case_status as rate_case_status
+        , cas.case_createddate as rate_case_created
+    from sisense_legacy_prod.periscope_views.sisense_cases_view as cas
+
+    where 1=1
+        and cas.case_recordtype = 'Rate Assessment'
+
+    qualify row_number() over (
+        partition by cas.account_id
+        order by cas.case_createddate desc
+        ) = 1
+    )
+
+, sca_status as
+
+    (select
+        opp.accountid as account_id
+        , opp.stagename as sca_opp_stage
+        , opp.management_tier__c as sca_opp_tier
+    from raw_prd.salesforce.opportunity as opp
+
+    where 1=1
+        and opp.recordtypeid = '01260000000LzByAAK'
+        and opp.isdeleted = false
+
+    qualify row_number() over (
+        partition by opp.accountid
+        order by opp.createddate desc
+        ) = 1
+    )
+
+-- Full joined pull (use alone by swapping the final select to: select * from pull ...)
+, pull as
+
+    (select
+        ob.account_id
+        , ob.account_name
+        , ob.tier_at_signup
+        , ob.signup_date
+        , ob.days_since_signup
+        , ob.listingid
+        , ob.market
+        , ob.listing_stage
+        , ob.account_customer_profile
+        , case
+            when trim(coalesce(ob.account_customer_profile, '')) ilike 'First-time Renter'
+            then 'Recommend introducing owner to a partner'
+            end as partner_intro_recommendation
+        , coalesce(fee.ob_fee_status, 'No Record') as onboarding_fee_status
+        , ob.stripe_status
+        , case
+            when ob.signed_management_agreement is null then 'Unknown'
+            when ob.signed_management_agreement = true then 'Signed'
+            else 'Unsigned'
+            end as management_agreement_status
+        , coalesce(sca.sca_opp_stage, 'No Opp Found') as sca_opportunity_stage
+        , coalesce(pho.photo_case_status, 'No Case') as photo_case_status
+        , coalesce(ped.has_photo_edit, 0) as photo_edit_complete
+        , coalesce(rac.rate_case_status, 'No Case') as rate_assessment_status
+        , coalesce(obc.ob_case_status, 'No Case') as onboarding_case_status
+        , obc.ob_case_created
+        , pho.photo_case_created
+        , rac.rate_case_created
+        , ob.signed_management_agreement
+    from owner_base as ob
+
+    left join ob_fee as fee
+        on ob.account_id = fee.account_id
+
+    left join onboarding_cases as obc
+        on ob.account_id = obc.account_id
+
+    left join photo_cases as pho
+        on ob.account_id = pho.account_id
+
+    left join photo_edit_cases as ped
+        on ob.account_id = ped.account_id
+
+    left join rate_cases as rac
+        on ob.account_id = rac.account_id
+
+    left join sca_status as sca
+        on ob.account_id = sca.account_id
+    ) --select * from pull where tier_at_signup = 'Pro';
+
+/*
+    Demo-coach segments (UNION ALL): one row per listing×segment match; same listing can appear in multiple segments.
+    Tune stage strings (Open / Closed / etc.) to your Salesforce picklist values.
+
+    For the full unsegmented list instead, run:
+        select * from pull order by tier_at_signup, days_since_signup desc;
+*/
+
+select
+    p.*
+    , 'Core — stuck at photos' as demo_coach_segment
+from pull as p
+where 1=1
+    and p.tier_at_signup = 'Core'
+    and p.photo_case_status not ilike 'Closed%'
+    and p.photo_case_status <> 'No Case'
+    and p.photo_edit_complete = 0
+
+union all
+
+select
+    p.*
+    , 'Core — OB case open 30+ days' as demo_coach_segment
+from pull as p
+where 1=1
+    and p.tier_at_signup = 'Core'
+    and p.onboarding_case_status not ilike 'Closed%'
+    and p.onboarding_case_status not ilike 'Completed%'
+    and p.onboarding_case_status <> 'No Case'
+    and p.ob_case_created is not null
+    and datediff(day, p.ob_case_created::date, current_date) >= 30
+
+union all
+
+select
+    p.*
+    , 'Core — nearly done except rate assessment' as demo_coach_segment
+from pull as p
+where 1=1
+    and p.tier_at_signup = 'Core'
+    and (
+        p.onboarding_case_status ilike 'Closed%'
+        or p.onboarding_case_status ilike 'Completed%'
+        )
+    and (
+        p.photo_case_status ilike 'Closed%'
+        or p.photo_case_status ilike 'Completed%'
+        or p.photo_edit_complete = 1
+        )
+    and p.stripe_status = 'Completed'
+    and (
+        p.rate_assessment_status ilike 'Open%'
+        or p.rate_assessment_status ilike 'New%'
+        or p.rate_assessment_status = 'No Case'
+        )
+
+union all
+
+select
+    p.*
+    , 'Plus — OB fee unpaid' as demo_coach_segment
+from pull as p
+where 1=1
+    and p.tier_at_signup = 'Plus'
+    and p.onboarding_fee_status = 'Unpaid'
+
+union all
+
+select
+    p.*
+    , 'Plus — stuck at SCA' as demo_coach_segment
+from pull as p
+where 1=1
+    and p.tier_at_signup = 'Plus'
+    and p.sca_opportunity_stage <> 'No Opp Found'
+    and p.sca_opportunity_stage not ilike 'Closed Won%'
+
+union all
+
+select
+    p.*
+    , 'Plus — mgmt agreement unsigned' as demo_coach_segment
+from pull as p
+where 1=1
+    and p.tier_at_signup = 'Plus'
+    and p.management_agreement_status in ('Unsigned', 'Unknown')
+
+union all
+
+select
+    p.*
+    , 'Pro — SCA or addendum pending' as demo_coach_segment
+from pull as p
+where 1=1
+    and p.tier_at_signup = 'Pro'
+    and p.sca_opportunity_stage <> 'No Opp Found'
+    and (
+        p.sca_opportunity_stage not ilike 'Closed Won%'
+        or p.sca_opportunity_stage ilike '%addendum%'
+        or p.sca_opportunity_stage ilike '%pending%'
+        or p.sca_opportunity_stage ilike '%negotiat%'
+        )
+
+union all
+
+select
+    p.*
+    , 'Pro — ambiguous Owner vs Operator' as demo_coach_segment
+from pull as p
+where 1=1
+    and p.tier_at_signup = 'Pro'
+    and (
+        p.listing_stage ilike '%owner%operator%'
+        or p.listing_stage ilike '%operator%owner%'
+        or p.listing_stage ilike '%classification%'
+        or p.listing_stage ilike '%undetermined%'
+        or p.listing_stage ilike '%pending%classif%'
+        )
+
+union all
+
+select
+    p.*
+    , 'Pro — nearly activated' as demo_coach_segment
+from pull as p
+where 1=1
+    and p.tier_at_signup = 'Pro'
+    and p.onboarding_fee_status = 'Paid'
+    and p.stripe_status = 'Completed'
+    and (
+        p.photo_case_status ilike 'Closed%'
+        or p.photo_case_status ilike 'Completed%'
+        or p.photo_edit_complete = 1
+        )
+    and p.sca_opportunity_stage ilike 'Closed Won%'
+    and (
+        p.listing_stage ilike '%distribution%'
+        or p.listing_stage ilike '%calendar%'
+        or p.listing_stage ilike '%onboard%'
+        or p.listing_stage ilike '%final%'
+        )
+
+order by
+    demo_coach_segment
+    , tier_at_signup
+    , days_since_signup desc
+;
+"
+001Pl00001W2ElVIAV,FullertonDawn,Core,2026-04-24,6,a0GPl00000LTZ1WMAX,,Onboarding,First-time Renter,Recommend introducing owner to a partner,Paid,Not Completed,Signed,Closed Won,Shoot Scheduled,0,No Case,Waiting on Customer Response,2026-04-24 9:01:57,2026-04-24 9:01:59,,TRUE,Core — stuck at photos,,
+001Pl00001IPUUfIAP,carpenterAl,Plus,2026-01-16,104,a0GPl00000IAoQzMAL,CA-FULLERTON,QA Completed,FRBO,,No Record,Not Completed,Unsigned,Closed Won,Closed - Successful,1,Closed - Successful,Closed - Unsuccessful,2026-01-16 13:54:56,2026-01-16 13:54:58,2026-01-28 14:03:57,FALSE,Plus — mgmt agreement unsigned,,
+001Pl00000AUhjJIAT,BurnsJustin,Plus,2026-01-27,93,a0GPl00000GB8STMA1,FL-BROWARD COUNTY,QA Completed,First-time Renter,Recommend introducing owner to a partner,No Record,Not Completed,Unsigned,Closed Won,Closed - Successful,1,Closed - Successful,On Hold,2026-01-27 10:55:05,2026-01-27 10:55:07,2026-03-20 11:06:23,FALSE,Plus — mgmt agreement unsigned,,
+001Pl000018ghcwIAA,AhmadNasir,Plus,2026-01-12,108,a0GPl00000GDOPtMAP,FL-SAINT JOHNS COUNTY,Onboarding,Property Manager Convert,,No Record,Not Completed,Unsigned,Closed Won,Closed - Successful,1,No Case,On Hold,2026-01-09 13:33:43,2026-01-09 13:33:45,,FALSE,Plus — mgmt agreement unsigned,,
+001Pl00001JE6YRIA1,PorterStacie,Plus,2026-02-09,80,a0GPl00000IMxqHMAT,GA-FANNIN COUNTY,Onboarding,First-time Renter,Recommend introducing owner to a partner,No Record,Not Completed,Unsigned,Closed Won,New,0,No Case,Closed - Unsuccessful,2026-02-23 16:47:26,2026-02-23 16:47:28,,FALSE,Plus — mgmt agreement unsigned,,
+001Pl00001I5o2zIAB,CastroEnrique,Plus,2026-02-03,86,a0GPl00000I6egLMAR,FL-BROWARD COUNTY,Onboarding,FRBO,,Unpaid,Not Completed,Signed,Closed Won,Closed - Unsuccessful,0,No Case,Closed - Unsuccessful,2026-01-31 16:46:30,2026-01-31 16:46:31,,TRUE,Plus — OB fee unpaid,,
+0014P00002RQLPKQA5,ContrerasKelby,Plus,2026-02-10,79,a0G4P00003bVP8NUAW,FL-PALM BEACH COUNTY,QA Completed,First-time Renter,Recommend introducing owner to a partner,Unpaid,Not Completed,Signed,Closed Won,Closed - Unsuccessful,1,Closed - Successful,Closed - Unsuccessful,2026-02-16 17:38:40,2026-02-16 17:38:42,2026-02-27 9:07:01,TRUE,Plus — OB fee unpaid,,
+001Pl00001KtGjMIAV,PfarrDenise,Plus,2026-02-02,87,a0GPl00000IiLXpMAN,FL-PINELLAS COUNTY,Onboarding,FRBO,,Unpaid,Not Completed,Signed,Closed Won,New,0,No Case,On Hold,2026-02-03 14:49:51,2026-02-03 14:49:53,,TRUE,Plus — OB fee unpaid,,
+001Pl00001KtzbXIAR,BuaAlbert,Plus,2026-02-03,86,a0GPl00000IiSizMAF,FL-SEMINOLE COUNTY,Onboarding,FRBO,,Unpaid,Not Completed,Signed,Closed Won,New,0,No Case,Closed - Unsuccessful,2026-02-23 16:47:37,2026-02-23 16:47:39,,TRUE,Plus — OB fee unpaid,,
+001f200001tn5ZuAAI,EhlertRosanne,Plus,2026-02-23,66,a0Gf200000NicWtEAJ,MI-STATE,Onboarding,,,Unpaid,Not Completed,Signed,Closed Won,New,1,Closed - Successful,Closed - Unsuccessful,2026-02-23 16:47:40,2026-02-23 16:47:41,2019-08-12 15:55:54,TRUE,Plus — OB fee unpaid,,
+001Pl00001T7h2EIAR,MontanteMaria,Plus,2026-04-09,21,a0GPl00000KiB4HMAV,AZ-PINAL-CASA GRANDE,QA Completed,First-time Renter,Recommend introducing owner to a partner,Paid,Not Completed,Signed,Sign-up in Progress,Originals Received,1,Closed - Successful,Waiting on Customer Response,2026-04-09 12:36:31,2026-04-09 12:36:33,2026-04-28 16:56:13,TRUE,Plus — stuck at SCA,,
+001Pl00001UC8T6IAL,LewisHoward,Plus,2026-04-14,16,a0GPl00000Kzcw5MAB,CA-LA QUINTA-GPS TBID,QA Completed,Unknown,,Paid,Not Completed,Signed,Sign-up in Progress,Closed - Successful,1,Closed - Successful,Waiting on Customer Response,2026-04-14 16:32:11,2026-04-14 16:32:13,2026-04-23 16:05:31,TRUE,Plus — stuck at SCA,,
+0014P00003ewoL7QAI,FreiAmber,Plus,2026-04-01,29,a0GPl00000KMEK9MAP,CO-GRAND-WINTER PARK,QA Completed,First-time Renter,Recommend introducing owner to a partner,Paid,Not Completed,Signed,Sign-up in Progress,Closed - Successful,1,Closed - Successful,Waiting on Customer Response,2026-03-30 10:02:17,2026-03-30 10:02:19,2026-04-23 13:06:24,TRUE,Plus — stuck at SCA,,
+001Pl000010tadUIAQ,HornbyAna,Plus,2026-01-06,114,a0GPl00000EfF7tMAF,FL-BREVARD COUNTY,QA Completed,First-time Renter,Recommend introducing owner to a partner,No Record,Not Completed,Signed,Guest Preparation,New,1,Closed - Successful,New,2026-02-03 8:20:50,2026-02-03 8:20:52,2026-01-12 8:12:55,TRUE,Plus — stuck at SCA,,
+001Pl00001QQNr9IAH,PaullJohn,Plus,2026-03-31,30,a0GPl00000K2ysbMAB,FL-CITRUS COUNTY,QA Completed,FRBO,,Paid,Not Completed,Signed,Property Approved,Closed - Successful,1,Closed - Successful,Waiting on Customer Response,2026-03-30 15:31:56,2026-04-16 16:05:01,2026-04-27 19:58:53,TRUE,Plus — stuck at SCA,,
+001Pl00001I4kPdIAJ,RhodesAntonio,Plus,2026-02-19,70,a0GPl00000I6RnyMAF,FL-ESCAMBIA COUNTY,QA Completed,FRBO,,Paid,Not Completed,Signed,Closed Lost,Closed - Successful,1,Closed - Successful,Closed - Unsuccessful,2026-02-19 12:57:47,2026-02-19 12:57:49,2026-03-26 20:02:17,TRUE,Plus — stuck at SCA,,
+001Pl00000E8QQIIA3,ArroyaveMaria,Plus,2026-04-06,24,a0GPl0000043Vg5MAE,FL-INDIAN RIVER COUNTY,QA Completed,FRBO,,No Record,Completed,Signed,Closed Lost,Closed - Successful,1,Closed - Successful,Waiting on Customer Response,2026-03-27 8:35:46,2026-03-27 8:35:48,2026-04-15 11:40:43,TRUE,Plus — stuck at SCA,,
+001Pl00001EWNsCIAX,JanoudiMalek,Plus,2026-01-15,105,a0GPl00000HJW0nMAH,FL-PASCO COUNTY,Onboarding,First-time Renter,Recommend introducing owner to a partner,No Record,Not Completed,Signed,Guest Preparation,New,0,No Case,New,2026-04-24 10:36:01,2026-04-24 10:36:03,,TRUE,Plus — stuck at SCA,,
+001Pl00000RLap1IAD,GeorgeLee,Plus,2026-03-25,36,a0GPl00000EYMdxMAH,GA-DEKALB COUNTY,QA Completed,FRBO,,No Record,Not Completed,Signed,Verification,Originals Received,1,Closed - Successful,Waiting on Customer Response,2026-03-25 12:46:44,2026-03-25 12:46:47,2026-04-27 10:08:19,TRUE,Plus — stuck at SCA,,
+001Pl00001MtXuLIAV,GleasonStephanie,Plus,2026-02-23,66,a0GPl00000JAbPyMAL,NC-LINCOLN COUNTY,QA Completed,First-time Renter,Recommend introducing owner to a partner,Paid,Not Completed,Signed,Guest Preparation,Closed - Successful,1,Closed - Successful,Closed - Unsuccessful,2026-02-22 12:46:31,2026-02-22 12:46:33,2026-03-04 12:04:57,TRUE,Plus — stuck at SCA,,
+0014P00003iJbXtQAK,DonaldsonMelanie,Plus,2026-04-22,8,a0G4P00003mWi8gUAC,NC-LINCOLN COUNTY,Onboarding,First-time Renter,Recommend introducing owner to a partner,No Record,Completed,Signed,Sign-up in Progress,New,1,Closed - Successful,Waiting on Customer Response,2026-04-21 14:05:00,2026-04-21 14:05:02,2023-01-30 9:01:53,TRUE,Plus — stuck at SCA,,
+0014P00003iJbXtQAK,DonaldsonMelanie,Plus,2026-04-22,8,a0G4P00003mWi8gUAC,NC-LINCOLN COUNTY,Onboarding,First-time Renter,Recommend introducing owner to a partner,No Record,Completed,Signed,Sign-up in Progress,New,1,Closed - Successful,Waiting on Customer Response,2026-04-21 14:05:00,2026-04-21 14:05:02,2023-01-30 9:01:53,TRUE,Plus — stuck at SCA,,
+0014P00003iJbXtQAK,DonaldsonMelanie,Plus,2026-04-22,8,a0G4P00003mWi8gUAC,NC-LINCOLN COUNTY,Onboarding,First-time Renter,Recommend introducing owner to a partner,No Record,Completed,Signed,Sign-up in Progress,New,1,Closed - Successful,Waiting on Customer Response,2026-04-21 14:05:00,2026-04-21 14:05:02,2023-01-30 9:01:53,TRUE,Plus — stuck at SCA,,
+001Pl0000160YAbIAM,EvansLewis,Plus,2026-01-27,93,a0GPl00000FgL2bMAF,NC-MECKLENBURG COUNTY,QA Completed,First-time Renter,Recommend introducing owner to a partner,No Record,Completed,Signed,Closed Lost,Closed - Successful,1,Closed - Successful,Waiting on Customer Response,2026-01-27 11:32:55,2026-01-27 11:32:56,2026-04-23 19:51:34,TRUE,Plus — stuck at SCA,,
+001Pl00000WvuGOIAZ,SchneiderGreg,Plus,2026-03-17,44,a0GPl0000086NOjMAM,NH-STATE,Onboarding,First-time Renter,Recommend introducing owner to a partner,No Record,Not Completed,Signed,Closed Lost,New,1,Closed - Successful,Closed - Unsuccessful,2026-03-14 11:35:58,2026-03-14 11:36:00,2025-03-25 10:07:57,TRUE,Plus — stuck at SCA,,
+001Pl00000LzRNSIA3,LotoskyKevin,Plus,2026-03-05,56,a0GPl00000G8sy6MAB,NJ-STATE,QA Completed,FRBO,,No Record,Not Completed,Signed,Property Approved,Closed - Successful,1,Closed - Successful,Waiting on Customer Response,2026-03-04 22:37:38,2026-03-04 22:37:40,2026-04-01 12:03:46,TRUE,Plus — stuck at SCA,,
+001Pl00001N7HuRIAV,Ramasami;Travis,Plus,2026-03-11,50,a0GPl00000JDTSjMAP,NY-BROOME COUNTY,QA Completed,First-time Renter,Recommend introducing owner to a partner,No Record,Not Completed,Signed,Property Approved,Closed - Successful,1,Closed - Successful,On Hold,2026-03-11 10:35:47,2026-03-11 10:35:49,2026-03-24 16:05:54,TRUE,Plus — stuck at SCA,,
+001Pl00001RPzbLIAT,VioliAntoinette,Plus,2026-03-20,41,a0GPl00000KICaHMAX,NY-SULLIVAN COUNTY,QA Completed,First-time Renter,Recommend introducing owner to a partner,Paid,Not Completed,Signed,Sign-up in Progress,Closed - Successful,1,Rev Mgmt Follow Up Complete,Waiting on Customer Response,2026-03-20 11:36:46,2026-03-20 11:36:48,2026-04-09 11:08:10,TRUE,Plus — stuck at SCA,,
+001Pl000013jLJ2IAM,BrockCheri,Plus,2026-04-29,1,a0GPl00000FHRxiMAH,OR-WASHINGTON-BEAVERTON,Onboarding,First-time Renter,Recommend introducing owner to a partner,No Record,Completed,Signed,Closed Lost,New,1,Closed - Successful,New,2026-02-04 9:54:39,2026-02-04 9:54:41,2026-01-07 10:08:18,TRUE,Plus — stuck at SCA,,
+001Pl00001KCNFVIA5,AliMir,Plus,2026-01-31,89,a0GPl00000Iad5JMAR,TX-HARRIS-HOUSTON,Onboarding,First-time Renter,Recommend introducing owner to a partner,No Record,Not Completed,Signed,Closed Lost,Closed - Unsuccessful,0,No Case,New,2026-02-09 21:21:23,2026-02-12 11:34:21,,TRUE,Plus — stuck at SCA,,
+0014P00003Mq7I1QAJ,CoxAlvin,Plus,2026-03-12,49,a0GPl00000Gc7bxMAB,WA-MASON COUNTY,QA Completed,First-time Renter,Recommend introducing owner to a partner,No Record,Not Completed,Signed,Property Approved,Closed - Successful,1,Closed - Successful,Evolve Work In Progress,2026-03-23 14:55:27,2026-04-03 15:34:19,2026-04-13 11:09:33,TRUE,Plus — stuck at SCA,,
+001Pl00001U1vvOIAR,EllisRebecca,Pro,2026-04-09,21,a0GPl00000KwyWYMAZ,CA-NEVADA COUNTY,Onboarding,FRBO,,Paid,Completed,Signed,Closed Won,Originals Received,1,Closed - Successful,Waiting on Customer Response,2026-04-09 15:42:06,2026-04-09 15:42:09,2026-04-24 14:03:13,TRUE,Pro — nearly activated,,
+001Pl00001MMoYtIAL,WiedenhoeftRick,Pro,2026-02-12,77,a0GPl00000J3CWLMA3,FL-BREVARD COUNTY,Onboarding,FRBO,,Paid,Completed,Signed,Closed Won,Closed - Successful,1,Closed - Successful,Closed - Successful,2026-02-16 6:03:22,2026-02-16 6:03:24,2026-04-21 16:05:34,TRUE,Pro — nearly activated,,
+001Pl000015hdQxIAI,ReeceRD,Pro,2026-03-02,59,a0GPl00000JbR9ZMAV,TX-JOAQUIN,Onboarding,First-time Renter,Recommend introducing owner to a partner,Paid,Completed,Signed,Closed Won,Closed - Successful,1,Closed - Successful,Closed - Unsuccessful,2026-04-10 20:45:00,2026-04-15 10:38:33,2026-04-23 11:12:59,TRUE,Pro — nearly activated,,
+001Pl00001HjaWUIAZ,PetersSandy,Pro,2026-01-15,105,a0GPl00000I1GmjMAF,FL-SAINT JOHNS COUNTY,Onboarding,Property Manager Convert,,No Record,Completed,Signed,Closed Lost,Closed - Unsuccessful,0,No Case,Closed - Unsuccessful,2026-01-15 16:41:08,2026-02-13 8:43:52,,TRUE,Pro — SCA or addendum pending,,
+001Pl00001FjP4MIAV,AlvarezKyle,Pro,2026-01-14,106,a0GPl00000HbY5lMAF,NJ-NEWARK-GW,QA Completed,Property Manager Convert,,No Record,Not Completed,Signed,Closed Lost,Closed - Successful,1,Closed - Successful,On Hold,2026-01-14 16:07:42,2026-01-14 10:00:41,2026-02-20 8:10:47,TRUE,Pro — SCA or addendum pending,,
+001Pl00001FjP4MIAV,AlvarezKyle,Pro,2026-01-14,106,a0GPl00000HbYtlMAF,NJ-NEWARK-GW,QA Completed,Property Manager Convert,,No Record,Not Completed,Signed,Closed Lost,Closed - Successful,1,Closed - Successful,On Hold,2026-01-14 16:07:42,2026-01-14 10:00:41,2026-02-20 8:10:47,TRUE,Pro — SCA or addendum pending,,

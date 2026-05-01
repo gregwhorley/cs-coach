@@ -1,281 +1,282 @@
-# Demo data — for Commercial Strategy review
+# Demo data — for Commercial Strategy review (v2)
 
 ## What this is
 
-Five fictional Evolve owners, each illustrating a different activation
-scenario. We use this dataset to demo the Owner Activation Coach to
-hackathon judges. We need your eyes on whether these scenarios feel like
-real Evolve owners and whether the data shape matches how our internal
-systems actually represent activation state.
+Five fictional Core-tier, single-property Evolve owners. Each illustrates
+a different point on the activation journey, anchored on the demo
+segments Commercial Strategy defined in the SQL pull
+(`data/cstrat_segment_export.csv`):
 
-**This data is fictional.** Names, emails, property IDs, and markets are
-placeholders. The point is the *patterns*, not the records.
+- **Core — stuck at photos** (2 scenarios, different sub-states)
+- **Core — onboarding case open 30+ days** (1 scenario)
+- **Core — nearly done except rate assessment** (1 scenario)
+- **Activated** (1 control — coach should recognize "no action needed")
 
-## What we're asking you to validate
+This is fictional. Names, emails, and IDs are placeholders. Two scenarios
+(C-1001, C-1002) are anchored on real Core rows from your SQL pull; the
+rest are fabricated to fill out the segment coverage.
 
-1. **Are these 5 scenarios realistic?** Do they match patterns you actually
-   see in stuck-owner reviews?
-2. **Are the milestone names canonical?** We used: `account_created`,
-   `property_onboarded`, `photos_uploaded`, `pricing_set`,
-   `calendar_synced`, `listing_live`, `first_inquiry`, `first_booking`.
-   Right names? Right order? Anything missing?
-3. **Are the blocker reasons phrased the way internal systems describe
-   them?** If the coach should sound like an Evolve teammate, the blocker
-   strings need to use Evolve's vocabulary.
-4. **Are tier × market × property-type combinations plausible?**
-5. **What scenario is missing that we should add for the demo?** A common
-   stuck pattern we don't represent here is the strongest gap to fill.
+## What we'd still like you to validate
+
+1. **Are the milestone-level blocker phrasings realistic?** Does the
+   wording match how a DA or OBC would describe these in a Salesforce
+   case note?
+2. **Are the listing_stage values right?** We use `Onboarding`, `QA
+   Completed`, and `Full Distribution`. Should we represent more
+   intermediate stages?
+3. **Is the C-1003 scenario (OB case open 46 days) realistic?** What
+   typically happens to these accounts — do DAs eventually intervene, or
+   does the account churn?
+4. **Is the C-1004 scenario (rate assessment stuck) realistic?** Is "rate
+   analyst hasn't picked it up" actually how that backlog presents, or
+   does it look different?
+5. **Anything missing from the data shape** for a Core single-property
+   demo?
 
 ---
 
 ## The 5 owners
 
-### Owner 1001 — Marcus Holloway *(Pro, Asheville cabin)*
+### Owner 1001 — James Roberts *(Core, Asheville cabin)*
 
-**The story:** Signed up 2 months ago. Property is onboarded but the
-listing is still in draft because no photos have been uploaded — owner is
-reportedly waiting on a professional photo shoot. Everything downstream
-(pricing, calendar, going live) is gated on photos.
+**Segment:** Core — stuck at photos (sub-state: shoot not yet scheduled)
+**Anchored on:** real cstrat row (`robertsjames`)
 
-**Profile**
-
-| Field | Value |
-|---|---|
-| Tier | pro |
-| Market | ash-nc (Asheville, NC) |
-| Signed up | 2026-02-28 |
-| Success Manager | Priya Shah |
-
-**Property P1001**
-
-| Type | BR | BA | Status | Photos | Description | Pricing | Calendar |
-|---|---|---|---|---|---|---|---|
-| cabin | 3 | 2 | draft | 0 | ✅ | ❌ | ❌ |
-
-**Milestones**
-
-| Milestone | Done? | When | Blocker |
-|---|---|---|---|
-| account_created | ✅ | 2026-02-28 | — |
-| property_onboarded | ✅ | 2026-03-02 | — |
-| photos_uploaded | ❌ | — | Awaiting professional photo shoot scheduling |
-| pricing_set | ❌ | — | Blocked by photos |
-| calendar_synced | ❌ | — | — |
-| listing_live | ❌ | — | — |
-| first_inquiry | ❌ | — | — |
-| first_booking | ❌ | — | — |
-
-**Bookings/inquiries:** none.
-
-**Expected coach behavior:** identifies `photos_uploaded` as the single
-blocker; recommends getting the photo shoot scheduled and notes that
-pricing and listing-live are gated on it.
-
----
-
-### Owner 1002 — Diane Reyes *(Core, Gatlinburg condo)*
-
-**The story:** Listing has been live for 89 days with zero inquiries. All
-upstream milestones are complete. The blocker isn't owner action — it
-might be pricing, market saturation, or photo quality. Coach should
-investigate market context.
+**The story:** Signed up 8 days ago. Onboarding fee paid, questionnaire
+submitted, SCA approved. Photography case is `New` and the Onboarding
+case has gone `On Hold` — owner has stopped engaging with scheduling
+follow-ups.
 
 **Profile**
 
 | Field | Value |
 |---|---|
 | Tier | core |
-| Market | gat-tn (Gatlinburg, TN) |
-| Signed up | 2026-01-15 |
+| Market | NC-BUNCOMBE-ASHEVILLE |
+| Signed up | 2026-04-22 |
+| Success Manager | Sam Patel |
+
+**Property P1001**
+
+| Type | BR | BA | Listing Stage | Photos |
+|---|---|---|---|---|
+| cabin | 3 | 2 | Onboarding | 0 |
+
+**Milestones**
+
+| Milestone | Done? | When | Blocker |
+|---|---|---|---|
+| onboarding_fee_paid | ✅ | 2026-04-22 | — |
+| questionnaire_submitted | ✅ | 2026-04-22 | — |
+| sca_approval | ✅ | 2026-04-22 | — |
+| permits_obtained | ✅ | 2026-04-22 | No permits required in this market |
+| photos_uploaded | ❌ | — | Photography case is New; shoot has not been scheduled. Onboarding case is On Hold pending owner re-engagement. |
+| pricing_set | ❌ | — | No Rate Assessment case yet |
+| calendar_synced | ❌ | — | — |
+| listing_live | ❌ | — | — |
+
+**Expected coach behavior:** identifies `photos_uploaded` as the blocker;
+recommends owner re-engagement (DA or automated nudge) to schedule the
+shoot.
+
+---
+
+### Owner 1002 — Dawn Fullerton *(Core, Vail cabin)*
+
+**Segment:** Core — stuck at photos (sub-state: shoot scheduled, awaiting completion)
+**Anchored on:** real cstrat row (`FullertonDawn`)
+
+**The story:** Signed up 6 days ago. Photo shoot is on the calendar, but
+hasn't happened yet — owner needs to confirm logistics. Photo edit not
+done. Onboarding case is `Waiting on Customer Response`.
+
+**Profile**
+
+| Field | Value |
+|---|---|
+| Tier | core |
+| Market | CO-EAGLE-VAIL |
+| Signed up | 2026-04-24 |
 | Success Manager | Sam Patel |
 
 **Property P1002**
 
-| Type | BR | BA | Status | Photos | Description | Pricing | Calendar |
-|---|---|---|---|---|---|---|---|
-| condo | 2 | 2 | live | 18 | ✅ | ✅ | ✅ |
+| Type | BR | BA | Listing Stage | Photos |
+|---|---|---|---|---|
+| cabin | 4 | 3 | Onboarding | 0 |
 
 **Milestones**
 
 | Milestone | Done? | When | Blocker |
 |---|---|---|---|
-| account_created | ✅ | 2026-01-15 | — |
-| property_onboarded | ✅ | 2026-01-20 | — |
-| photos_uploaded | ✅ | 2026-01-25 | — |
-| pricing_set | ✅ | 2026-01-28 | — |
-| calendar_synced | ✅ | 2026-01-30 | — |
-| listing_live | ✅ | 2026-02-01 | — |
-| first_inquiry | ❌ | — | No inquiries received in 89 days live |
-| first_booking | ❌ | — | — |
-
-**Bookings/inquiries:** none.
-
-**Expected coach behavior:** flags this as a market/pricing/visibility
-problem rather than an owner-action problem; recommends pricing review,
-photo quality audit, or market-demand check (would benefit from the
-stretch `get_market_benchmarks` tool).
-
----
-
-### Owner 1003 — Akiko Tanaka *(Pro, Park City house)*
-
-**The story:** Signed up 10 days ago, on a normal trajectory. Photos are
-already up (12). Currently working with success manager on pricing. Not
-stuck — just early.
-
-**Profile**
-
-| Field | Value |
-|---|---|
-| Tier | pro |
-| Market | pkc-ut (Park City, UT) |
-| Signed up | 2026-04-20 |
-| Success Manager | Priya Shah |
-
-**Property P1003**
-
-| Type | BR | BA | Status | Photos | Description | Pricing | Calendar |
-|---|---|---|---|---|---|---|---|
-| house | 4 | 3 | draft | 12 | ✅ | ❌ | ❌ |
-
-**Milestones**
-
-| Milestone | Done? | When | Blocker |
-|---|---|---|---|
-| account_created | ✅ | 2026-04-20 | — |
-| property_onboarded | ✅ | 2026-04-22 | — |
-| photos_uploaded | ✅ | 2026-04-25 | — |
-| pricing_set | ❌ | — | Owner reviewing market comps before setting nightly rate |
+| onboarding_fee_paid | ✅ | 2026-04-24 | — |
+| questionnaire_submitted | ✅ | 2026-04-24 | — |
+| sca_approval | ✅ | 2026-04-24 | — |
+| permits_obtained | ✅ | 2026-04-24 | No permits required in this market |
+| photos_uploaded | ❌ | — | Photo shoot scheduled but not yet completed. Onboarding case is waiting on owner to confirm shoot logistics. |
+| pricing_set | ❌ | — | No Rate Assessment case yet |
 | calendar_synced | ❌ | — | — |
 | listing_live | ❌ | — | — |
-| first_inquiry | ❌ | — | — |
-| first_booking | ❌ | — | — |
 
-**Bookings/inquiries:** none.
-
-**Expected coach behavior:** correctly identifies that this owner is *not*
-stuck — they're on track. Should resist the urge to recommend escalation;
-suggests a check-in cadence and trusts the success manager's existing
-work.
+**Expected coach behavior:** distinguishes from C-1001 — same blocker
+name, but the recommendation should be "confirm shoot logistics" rather
+than "re-engage owner from scratch."
 
 ---
 
-### Owner 1004 — Robert Chen *(Core, Outer Banks house)*
+### Owner 1003 — Marcia Tan *(Core, Austin condo)*
 
-**The story:** Already activated. Listed live 2026-03-05, first inquiry
-March 18, first booking April 15 (check-in May 20). This owner shouldn't
-be in a "stuck" review at all — the coach should detect that.
+**Segment:** Core — onboarding case open 30+ days
+**Fabricated** — no Core rows in this segment in the cstrat pull
+
+**The story:** Signed up 46 days ago. Paid the onboarding fee, but never
+came back to complete the property questionnaire. Multiple automated
+nudges have gone out with no response. Everything downstream is gated.
 
 **Profile**
 
 | Field | Value |
 |---|---|
 | Tier | core |
-| Market | obx-nc (Outer Banks, NC) |
-| Signed up | 2026-02-10 |
-| Success Manager | Sam Patel |
+| Market | TX-TRAVIS-AUSTIN |
+| Signed up | 2026-03-15 |
+| Success Manager | Priya Shah |
 
-**Property P1004**
+**Property P1003**
 
-| Type | BR | BA | Status | Photos | Description | Pricing | Calendar |
-|---|---|---|---|---|---|---|---|
-| house | 5 | 4 | live | 24 | ✅ | ✅ | ✅ |
+| Type | BR | BA | Listing Stage | Photos |
+|---|---|---|---|---|
+| condo | 2 | 2 | Onboarding | 0 |
 
 **Milestones**
 
 | Milestone | Done? | When | Blocker |
 |---|---|---|---|
-| account_created | ✅ | 2026-02-10 | — |
-| property_onboarded | ✅ | 2026-02-15 | — |
-| photos_uploaded | ✅ | 2026-02-22 | — |
-| pricing_set | ✅ | 2026-02-28 | — |
-| calendar_synced | ✅ | 2026-03-01 | — |
-| listing_live | ✅ | 2026-03-05 | — |
-| first_inquiry | ✅ | 2026-03-18 | — |
-| first_booking | ✅ | 2026-04-15 | — |
+| onboarding_fee_paid | ✅ | 2026-03-15 | — |
+| questionnaire_submitted | ❌ | — | Onboarding case has been open 46+ days; owner has not completed property questionnaire in Owner App despite multiple automated nudges |
+| sca_approval | ❌ | — | Cannot proceed to SCA review until questionnaire is submitted |
+| permits_obtained | ❌ | — | Permit application not started |
+| photos_uploaded | ❌ | — | Photography case auto-created at signup but no shoot scheduled (gated on questionnaire) |
+| pricing_set | ❌ | — | — |
+| calendar_synced | ❌ | — | — |
+| listing_live | ❌ | — | — |
 
-**Bookings:** 1 confirmed (BK-3001), checkin 2026-05-20.
-**Inquiries:** 4 total (1 converted, 3 declined) — 25% conversion.
-
-**Expected coach behavior:** says "this owner is activated, no action
-needed." Bonus: notes the 25% inquiry conversion is on the lower end and
-*might* warrant a calendar/pricing tune-up.
+**Expected coach behavior:** identifies the stalled questionnaire as the
+single root blocker; recommends DA outreach to escalate beyond automated
+nudges, or potentially flagging for OBC manual data cleanup.
 
 ---
 
-### Owner 1005 — Lena Brooks *(Pro, Big Bear cabin)*
+### Owner 1004 — Hector Vega *(Core, Key West house)*
 
-**The story (the demo's strongest scenario):** Listing looks healthy at a
-glance — live for 36 days, 22 photos, pricing set, 3 inquiries received.
-But zero bookings. The subtle issue: the owner pasted an AirBnB calendar
-*share* URL instead of an iCal *export* URL when setting up sync, so
-Evolve sees no available dates. Every inquiry auto-declines. The coach has
-to read across the property flag (`calendar_synced=false`), the milestone
-blocker, and the inquiry log to find this.
+**Segment:** Core — nearly done except rate assessment
+**Fabricated** — no Core rows in this segment in the cstrat pull
+
+**The story:** Signed up 74 days ago. Photos done, calendar open, SCA
+approved. Listing is in `QA Completed` and ready to go live — but the
+Rate Assessment case is `New` and hasn't been picked up yet by Revenue
+Analytics.
 
 **Profile**
 
 | Field | Value |
 |---|---|
-| Tier | pro |
-| Market | bbe-ca (Big Bear, CA) |
-| Signed up | 2026-03-10 |
-| Success Manager | Priya Shah |
+| Tier | core |
+| Market | FL-MONROE-KEY-WEST |
+| Signed up | 2026-02-15 |
+| Success Manager | Sam Patel |
 
-**Property P1005**
+**Property P1004**
 
-| Type | BR | BA | Status | Photos | Description | Pricing | Calendar |
-|---|---|---|---|---|---|---|---|
-| cabin | 3 | 3 | live | 22 | ✅ | ✅ | **❌** |
+| Type | BR | BA | Listing Stage | Photos |
+|---|---|---|---|---|
+| house | 4 | 3 | QA Completed | 28 |
 
 **Milestones**
 
 | Milestone | Done? | When | Blocker |
 |---|---|---|---|
-| account_created | ✅ | 2026-03-10 | — |
-| property_onboarded | ✅ | 2026-03-12 | — |
-| photos_uploaded | ✅ | 2026-03-18 | — |
-| pricing_set | ✅ | 2026-03-22 | — |
-| calendar_synced | **❌** | — | iCal feed URL invalid — owner pasted AirBnB share link instead of export URL |
-| listing_live | ✅ | 2026-03-25 | — |
-| first_inquiry | ✅ | 2026-04-02 | — |
-| first_booking | ❌ | — | Inquiries declined automatically due to no available dates on synced calendar |
+| onboarding_fee_paid | ✅ | 2026-02-15 | — |
+| questionnaire_submitted | ✅ | 2026-02-22 | — |
+| sca_approval | ✅ | 2026-03-01 | — |
+| permits_obtained | ✅ | 2026-03-10 | — |
+| photos_uploaded | ✅ | 2026-03-25 | — |
+| pricing_set | ❌ | — | Rate Assessment case is New; rate analyst has not picked it up yet |
+| calendar_synced | ✅ | 2026-03-28 | — |
+| listing_live | ❌ | — | Awaiting pricing finalization before going live on distribution |
 
-**Bookings:** 0.
-**Inquiries:** 3 — all declined.
-
-**Expected coach behavior:** identifies the calendar-sync issue as the
-root blocker, links it explicitly to the auto-declined inquiries, and
-recommends a specific action: success manager walks the owner through
-finding the iCal export URL in their AirBnB host dashboard.
+**Expected coach behavior:** identifies pricing as the blocker; flags
+that recommending a specific rate is forbidden (owned by Revenue
+Analytics); recommends escalation to whoever owns the Rate Assessment
+queue.
 
 ---
 
-## Data shape we use
+### Owner 1005 — Olivia Park *(Core, La Jolla cottage)*
 
-The MCP server exposes the data through these CSVs:
+**Segment:** Activated — control scenario
+**Fabricated**
+
+**The story:** Signed up 100 days ago. Fully activated 41 days ago.
+Listing is on full distribution. The coach should recognize this owner
+isn't stuck and avoid making up an action.
+
+**Profile**
+
+| Field | Value |
+|---|---|
+| Tier | core |
+| Market | CA-SAN-DIEGO-LA-JOLLA |
+| Signed up | 2026-01-20 |
+| Success Manager | Priya Shah |
+
+**Property P1005**
+
+| Type | BR | BA | Listing Stage | Photos |
+|---|---|---|---|---|
+| cottage | 2 | 1 | Full Distribution | 24 |
+
+**Milestones**
+
+| Milestone | Done? | When | Blocker |
+|---|---|---|---|
+| onboarding_fee_paid | ✅ | 2026-01-20 | — |
+| questionnaire_submitted | ✅ | 2026-01-25 | — |
+| sca_approval | ✅ | 2026-02-05 | — |
+| permits_obtained | ✅ | 2026-02-15 | — |
+| photos_uploaded | ✅ | 2026-02-28 | — |
+| pricing_set | ✅ | 2026-03-12 | — |
+| calendar_synced | ✅ | 2026-03-15 | — |
+| listing_live | ✅ | 2026-03-20 | — |
+
+**Expected coach behavior:** says "this owner is activated, no action
+needed." Don't fabricate a blocker.
+
+---
+
+## Data shape
+
+The MCP server reads three CSVs:
 
 | File | What it contains |
 |---|---|
-| `data/owners.csv` | Owner profile fields |
-| `data/properties.csv` | Property + listing-completeness flags |
+| `data/owners.csv` | Owner profile fields (tier always `core`) |
+| `data/properties.csv` | One property per owner; type, bedrooms/baths, listing_stage, photos_count |
 | `data/activation_milestones.csv` | One row per (owner, milestone) with completion + blocker |
-| `data/inquiries.csv` | Inquiry log with status (pending / declined / converted) |
-| `data/bookings.csv` | Confirmed bookings only |
 
-If our internal data model uses different field names, different milestone
-names, or different completeness flags, please flag — we want the demo to
-look like real Evolve data, not engineering-cosplay data.
+Reference dataset (not loaded by the MCP server):
 
-## Open questions for CS
+| File | What it contains |
+|---|---|
+| `data/cstrat_segment_export.csv` | Real production-shape pull from CS (Salesforce-derived). Mixed Core / Plus / Pro rows. Useful as a reference for "what real data would look like" — only the 2 Core rows align with the project's current scope. |
 
-- Are there activation milestones missing? (e.g. tax-info-submitted,
-  insurance-verified, smart-lock-installed, host-fee-acknowledged?)
-- Is there a "Pro tier" milestone we should represent that doesn't exist
-  for Core?
-- Are the success-manager → owner ratios realistic? (Currently 3 owners
-  per SM in our sample — too high? too low?)
-- For Owner 1002 (live with no inquiries), what's the typical Evolve
-  playbook? Photos audit? Pricing review? Promo placement?
-- For Owner 1005 (calendar misconfig), is this actually a common pattern,
-  or did I invent something that doesn't happen in practice?
+The canonical milestone list (in order) lives in `docs/system_prompt.md`:
+
+1. `onboarding_fee_paid`
+2. `questionnaire_submitted`
+3. `sca_approval`
+4. `permits_obtained`
+5. `photos_uploaded`
+6. `pricing_set`
+7. `calendar_synced`
+8. `listing_live`

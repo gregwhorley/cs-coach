@@ -1,6 +1,6 @@
 owner_id,name,email,tier,market_id,signup_date,success_manager
-1001,Marcus Holloway,marcus.h@example.com,pro,ash-nc,2026-02-28,Priya Shah
-1002,Diane Reyes,diane.r@example.com,core,gat-tn,2026-01-15,Sam Patel
-1003,Akiko Tanaka,akiko.t@example.com,pro,pkc-ut,2026-04-20,Priya Shah
-1004,Robert Chen,robert.c@example.com,core,obx-nc,2026-02-10,Sam Patel
-1005,Lena Brooks,lena.b@example.com,pro,bbe-ca,2026-03-10,Priya Shah
+1001,James Roberts,james.r@example.com,core,NC-BUNCOMBE-ASHEVILLE,2026-04-22,Sam Patel
+1002,Dawn Fullerton,dawn.f@example.com,core,CO-EAGLE-VAIL,2026-04-24,Sam Patel
+1003,Marcia Tan,marcia.t@example.com,core,TX-TRAVIS-AUSTIN,2026-03-15,Priya Shah
+1004,Hector Vega,hector.v@example.com,core,FL-MONROE-KEY-WEST,2026-02-15,Sam Patel
+1005,Olivia Park,olivia.p@example.com,core,CA-SAN-DIEGO-LA-JOLLA,2026-01-20,Priya Shah

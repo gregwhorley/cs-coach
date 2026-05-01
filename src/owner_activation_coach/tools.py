@@ -5,8 +5,6 @@ from datetime import date
 from . import data
 from .models import (
     ActivationStatus,
-    Booking,
-    BookingHistory,
     Milestone,
     OwnerProfile,
     Property,
@@ -15,8 +13,6 @@ from .models import (
 _OWNERS = data.load_owners()
 _PROPERTIES = data.load_properties()
 _MILESTONES = data.load_milestones()
-_BOOKINGS = data.load_bookings()
-_INQUIRIES = data.load_inquiries()
 
 
 class OwnerNotFoundError(ValueError):
@@ -66,44 +62,4 @@ def get_activation_status(owner_id: str) -> ActivationStatus:
         milestones=milestones,
         current_blocker=current_blocker,
         current_blocker_reason=current_blocker_reason,
-    )
-
-
-def get_owner_bookings(owner_id: str, since: date | None = None) -> BookingHistory:
-    owner = _OWNERS.get(owner_id)
-    if owner is None:
-        raise OwnerNotFoundError(f"No owner found with owner_id={owner_id!r}")
-
-    cutoff = since or owner["signup_date"]
-
-    bookings_raw = _BOOKINGS.get(owner_id, [])
-    bookings = [
-        Booking(
-            booking_id=b["booking_id"],
-            booked_at=b["booked_at"],
-            checkin_date=b["checkin_date"],
-            checkout_date=b["checkout_date"],
-            status=b["status"],
-        )
-        for b in bookings_raw
-        if b["booked_at"] >= cutoff
-    ]
-
-    inquiries_raw = _INQUIRIES.get(owner_id, [])
-    relevant_inquiries = [i for i in inquiries_raw if i["inquired_at"] >= cutoff]
-
-    converted = sum(1 for i in relevant_inquiries if i["status"] == "converted")
-    inquiry_count = len(relevant_inquiries)
-    conversion = (converted / inquiry_count) if inquiry_count else None
-
-    booked_dates = sorted(b.booked_at for b in bookings)
-    first_booking_date = booked_dates[0] if booked_dates else None
-
-    return BookingHistory(
-        owner_id=owner_id,
-        total_bookings=len(bookings),
-        first_booking_date=first_booking_date,
-        recent_inquiries=inquiry_count,
-        inquiry_to_booking_conversion=conversion,
-        bookings=bookings,
     )
